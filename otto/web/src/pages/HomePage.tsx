@@ -1,0 +1,52 @@
+import { useMemo } from 'react'
+import { useRepos } from '@/api/queries'
+import { useMe } from '@/auth/auth'
+import { Mark } from '@/components/brand'
+import { Composer, type Suggestion } from '@/composer/Composer'
+import { useShell } from '@/shell/AppShell'
+import { TopBar } from '@/shell/TopBar'
+import { firstName } from '@/utils/format'
+
+/** A new chat: the greeting, the big composer and a few suggestions. */
+export function HomePage() {
+  const me = useMe()
+  const { mobile } = useShell()
+  const repos = useRepos()
+
+  const suggestions = useMemo<Suggestion[]>(() => {
+    const repo = repos.data?.[0] ?? null
+    const plain: Suggestion = { text: 'What can you do?', repo: null }
+    if (!repo) return [plain]
+    return [
+      { text: 'fix the failing tests', repo },
+      { text: 'add tests for Order', repo },
+      { text: 'Explain how the pricing works', repo, mentionAtEnd: true },
+      plain,
+    ]
+  }, [repos.data])
+
+  const name = firstName(me.name)
+  const greeting = `What should we build today${name ? `, ${name}` : ''}?`
+
+  return (
+    <>
+      <TopBar bordered={false} newChat />
+      <div className="flex min-h-0 flex-col overflow-y-auto pt-14" style={{ flex: mobile ? '1 1 auto' : '1 1 0' }}>
+        {mobile && (
+          <div className="flex flex-1 flex-col items-center justify-center px-7 py-6 text-center animate-rise">
+            <Mark size={40} className="mb-[18px]" />
+            <h1 className="m-0 text-[28px] font-normal leading-[1.15] tracking-[-0.03em] text-balance">{greeting}</h1>
+          </div>
+        )}
+      </div>
+      {!mobile && (
+        <div className="flex flex-col items-center px-8 pb-7 text-center animate-rise">
+          <Mark size={44} className="mb-5" />
+          <h1 className="m-0 text-[40px] font-normal leading-[1.1] tracking-[-0.03em] text-balance">{greeting}</h1>
+        </div>
+      )}
+      <Composer mobile={mobile} hero suggestions={suggestions} />
+      <div style={{ flex: mobile ? '0 0 0px' : '1.35 1 0' }} />
+    </>
+  )
+}
